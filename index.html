@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Mood Music</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; min-height: 100vh;
+         background: linear-gradient(135deg, #667eea, #764ba2); color: #fff;
+         display: flex; justify-content: center; padding: 40px 20px; }
+  .app { width: 100%; max-width: 640px; }
+  h1 { text-align: center; margin-bottom: 8px; font-size: 2rem; }
+  p.sub { text-align: center; opacity: .85; margin-bottom: 24px; }
+  .moods { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 24px; }
+  .moods button { background: rgba(255,255,255,.15); color: #fff; border: 1px solid rgba(255,255,255,.3);
+                  padding: 10px 18px; border-radius: 999px; cursor: pointer; font-size: .95rem;
+                  text-transform: capitalize; transition: .2s; }
+  .moods button:hover, .moods button.active { background: #fff; color: #764ba2; }
+  .songs { display: grid; gap: 12px; }
+  .song { background: rgba(255,255,255,.12); padding: 14px 18px; border-radius: 10px;
+          display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .song .info strong { display: block; }
+  .song .info span { opacity: .8; font-size: .9rem; }
+  .song a { color: #fff; background: #ff0033; padding: 6px 12px; border-radius: 6px;
+            text-decoration: none; font-size: .85rem; white-space: nowrap; }
+  .empty { text-align: center; opacity: .7; padding: 40px 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🎵 Mood Music</h1>
+  <p class="sub">Pick a mood — get five songs.</p>
+  <div class="moods" id="moods"></div>
+  <div class="songs" id="songs"><p class="empty">Choose a mood above</p></div>
+</div>
+<script>
+const moodsEl = document.getElementById('moods');
+const songsEl = document.getElementById('songs');
+
+fetch('/api/moods').then(r => r.json()).then(moods => {
+  moodsEl.innerHTML = moods.map(m => `<button data-mood="${m}">${m}</button>`).join('');
+  moodsEl.querySelectorAll('button').forEach(b => b.onclick = () => load(b));
+});
+
+async function load(btn) {
+  moodsEl.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  songsEl.innerHTML = '<p class="empty">Loading…</p>';
+  const res = await fetch('/api/recommend?mood=' + btn.dataset.mood).then(r => r.json());
+  songsEl.innerHTML = res.songs.map(s => `
+    <div class="song">
+      <div class="info"><strong>${s.title}</strong><span>${s.artist}</span></div>
+      <a href="${s.youtube}" target="_blank">▶ Play</a>
+    </div>`).join('');
+}
+</script>
+</body>
+</html>
